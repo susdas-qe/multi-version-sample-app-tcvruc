@@ -1,0 +1,50 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  annotations:
+    build.konflux-ci.dev/commit_sha: '{{revision}}'
+    build.konflux-ci.dev/context: go-app
+    build.konflux-ci.dev/pull_request_number: '{{pull_request_number}}'
+    build.konflux-ci.dev/repo: https://github.com/susdas-qe/multi-version-sample-app-tcvruc?rev={{revision}}
+    build.konflux-ci.dev/target_branch: '{{target_branch}}'
+    build.konflux-ci.dev/version: development
+    pipelinesascode.tekton.dev/cancel-in-progress: "true"
+    pipelinesascode.tekton.dev/max-keep-runs: "3"
+    pipelinesascode.tekton.dev/on-cel-expression: event == "pull_request" && target_branch
+      == "development" && builds_enabled == "true" && ( "go-app/***".pathChanged()
+      || ".tekton/test-comp-annwbu-development-pull-request.yaml".pathChanged() )
+  labels:
+    build.konflux-ci.dev/component: test-comp-annwbu
+    pipelines.konflux-ci.dev/type: build
+  name: test-comp-annwbu-development-on-pull-request
+  namespace: build-e2e-xmou
+spec:
+  params:
+  - name: git-url
+    value: '{{source_url}}'
+  - name: revision
+    value: '{{revision}}'
+  - name: output-image
+    value: quay.io/redhat-appstudio-qe/build-e2e-xmou/test-comp-annwbu:on-pr-{{revision}}
+  - name: image-expires-after
+    value: 5d
+  - name: dockerfile
+    value: docker/Dockerfile
+  - name: path-context
+    value: go-app
+  pipelineRef:
+    params:
+    - name: url
+      value: https://github.com/konflux-ci/container-build-catalog.git
+    - name: revision
+      value: main
+    - name: pathInRepo
+      value: pipelines/docker-build-oci-ta-min/docker-build-oci-ta-min.yaml
+    resolver: git
+  taskRunTemplate:
+    serviceAccountName: build-pipeline-test-comp-annwbu
+  workspaces:
+  - name: git-auth
+    secret:
+      secretName: '{{ git_auth_secret }}'
+status: {}
