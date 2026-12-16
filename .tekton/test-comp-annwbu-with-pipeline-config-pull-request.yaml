@@ -1,0 +1,31 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  annotations:
+    build.konflux-ci.dev/commit_sha: '{{revision}}'
+    build.konflux-ci.dev/pull_request_number: '{{pull_request_number}}'
+    build.konflux-ci.dev/repo: https://github.com/susdas-qe/multi-version-sample-app-tcvruc?rev={{revision}}
+    build.konflux-ci.dev/target_branch: '{{target_branch}}'
+    build.konflux-ci.dev/version: with-pipeline-config
+    pipelinesascode.tekton.dev/cancel-in-progress: "true"
+    pipelinesascode.tekton.dev/max-keep-runs: "3"
+    pipelinesascode.tekton.dev/on-cel-expression: event == "pull_request" && target_branch
+      == "with-pipeline-config" && builds_enabled == "true" && ( "go-app/***".pathChanged()
+      || ".tekton/test-comp-annwbu-with-pipeline-config-pull-request.yaml".pathChanged()
+      )
+  labels:
+    build.konflux-ci.dev/component: test-comp-annwbu
+    pipelines.konflux-ci.dev/type: build
+  name: test-comp-annwbu-with-pipeline-config-on-pull-request
+  namespace: build-e2e-xmou
+spec:
+  params:
+  - name: git-url
+    value: '{{source_url}}'
+  - name: revision
+    value: '{{revision}}'
+  pipelineRef:
+    name: user-defined-pipeline
+  taskRunTemplate:
+    serviceAccountName: build-pipeline-test-comp-annwbu
+status: {}
